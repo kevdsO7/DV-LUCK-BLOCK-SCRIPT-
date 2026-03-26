@@ -1,0 +1,128 @@
+-- [[ DF LUCKY BLOCK SCRIPT - COMPACT EDITION ]] --
+local player = game.Players.LocalPlayer
+local TweenService = game:GetService("TweenService")
+local rs = game:GetService("ReplicatedStorage")
+
+-- 1. الواجهة (حجم أصغر وأشيك)
+local gui = Instance.new("ScreenGui", player.PlayerGui)
+gui.Name = "DF_LuckyBlock_V2"
+
+local frame = Instance.new("Frame", gui)
+frame.Size = UDim2.new(0, 300, 0, 260) -- صغرنا العرض والطول
+frame.Position = UDim2.new(0.5, 0, 0.5, 0)
+frame.AnchorPoint = Vector2.new(0.5, 0.5)
+frame.BackgroundColor3 = Color3.fromRGB(12, 12, 12)
+frame.BorderSizePixel = 0
+Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 12)
+
+local stroke = Instance.new("UIStroke", frame)
+stroke.Color = Color3.fromRGB(255, 215, 0)
+stroke.Thickness = 1.5
+
+-- 2. العنوان (RGB)
+local title = Instance.new("TextLabel", frame)
+title.Size = UDim2.new(1, 0, 0, 40)
+title.BackgroundTransparency = 1
+title.Text = "DF LUCKY BLOCK SCRIPT"
+title.Font = Enum.Font.GothamBlack
+title.TextSize = 18
+
+task.spawn(function()
+    while true do
+        for i = 0, 1, 0.01 do
+            title.TextColor3 = Color3.fromHSV(i, 0.7, 1)
+            task.wait()
+        end
+    end
+end)
+
+-- 3. نص التعليمات والتحذير (صغير ومدمج)
+local info = Instance.new("TextLabel", frame)
+info.Size = UDim2.new(0.9, 0, 0, 40)
+info.Position = UDim2.new(0.05, 0, 0.15, 0)
+info.BackgroundTransparency = 1
+info.Text = "💡 Tap selection button to change block type\n⚠️ Warning: May cause lag during flood"
+info.TextColor3 = Color3.fromRGB(200, 200, 200)
+info.Font = Enum.Font.GothamMedium
+info.TextSize = 10 -- خط صغير عشان ما يشوهش المنظر
+info.TextWrapped = true
+
+-- 4. زر اختيار النوع (Dropdown Button)
+local selectedBlock = "All Blocks"
+local blocks = {"All Blocks", "SpawnGalaxyBlock", "SpawnRainbowBlock", "SpawnSuperBlock", "SpawnDiamondBlock", "SpawnLuckyBlock"}
+local currentIndex = 1
+
+local selectionBtn = Instance.new("TextButton", frame)
+selectionBtn.Size = UDim2.new(0.85, 0, 0, 35)
+selectionBtn.Position = UDim2.new(0.075, 0, 0.38, 0)
+selectionBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+selectionBtn.Text = "Type: All Blocks"
+selectionBtn.TextColor3 = Color3.new(1, 1, 1)
+selectionBtn.Font = Enum.Font.GothamBold
+selectionBtn.TextSize = 14
+Instance.new("UICorner", selectionBtn)
+
+selectionBtn.MouseButton1Click:Connect(function()
+    currentIndex = (currentIndex % #blocks) + 1
+    selectedBlock = blocks[currentIndex]
+    selectionBtn.Text = "Type: " .. (selectedBlock:gsub("Spawn", ""))
+    -- تأثير خفيف عند الضغط
+    selectionBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    task.wait(0.1)
+    selectionBtn.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+end)
+
+-- 5. زر التشغيل (The Executioner)
+local button = Instance.new("TextButton", frame)
+button.Size = UDim2.new(0.85, 0, 0, 45)
+button.Position = UDim2.new(0.075, 0, 0.65, 0)
+button.Text = "START 500x FLOOD"
+button.BackgroundColor3 = Color3.fromRGB(0, 130, 0)
+button.TextColor3 = Color3.new(1, 1, 1)
+button.Font = Enum.Font.GothamBlack
+button.TextSize = 16
+Instance.new("UICorner", button)
+
+-- 6. اللوجيك
+button.MouseButton1Click:Connect(function()
+    button.Text = "FLOODING..."
+    button.BackgroundColor3 = Color3.fromRGB(180, 0, 0)
+
+    task.spawn(function()
+        local remotesToFire = {}
+        if selectedBlock == "All Blocks" then
+            remotesToFire = {"SpawnGalaxyBlock", "SpawnRainbowBlock", "SpawnSuperBlock", "SpawnDiamondBlock", "SpawnLuckyBlock"}
+        else
+            remotesToFire = {selectedBlock}
+        end
+
+        for i = 1, 500 do
+            for _, name in ipairs(remotesToFire) do
+                local remote = rs:FindFirstChild(name)
+                if remote then remote:FireServer() end
+            end
+            if i % 100 == 0 then task.wait() end 
+        end
+        button.Text = "SUCCESS! GO LOOT"
+        button.BackgroundColor3 = Color3.fromRGB(0, 130, 0)
+    end)
+end)
+
+-- 7. Drag System (للجوال والكمبيوتر)
+local dragging, dragStart, startPos
+frame.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = frame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+frame.InputChanged:Connect(function(input)
+    if dragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+        local delta = input.Position - dragStart
+        frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
